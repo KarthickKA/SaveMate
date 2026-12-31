@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -91,9 +92,12 @@ class SavingsWidget : GlanceAppWidget() {
                 Text("₹${"%,d".format(total)}", style = TextStyle(color = ColorProvider(Color.White), fontSize = 25.sp, fontWeight = FontWeight.Bold))
                 Text("of ₹${"%,d".format(goal)} • $percent% complete", style = TextStyle(color = ColorProvider(Color(0xFFC6D7CC)), fontSize = 11.sp))
                 Spacer(GlanceModifier.height(8.dp))
-                Row(GlanceModifier.fillMaxWidth().height(7.dp).background(ColorProvider(Color(0xFF355447))).cornerRadius(8.dp)) {
-                    Box(GlanceModifier.fillMaxHeight().width((120f * percent / 100f).dp).background(ColorProvider(Color(0xFF62D88B))).cornerRadius(8.dp)) {}
-                }
+                LinearProgressIndicator(
+                    progress = percent / 100f,
+                    modifier = GlanceModifier.fillMaxWidth().height(7.dp),
+                    color = ColorProvider(Color(0xFF62D88B)),
+                    backgroundColor = ColorProvider(Color(0xFF355447))
+                )
                 Spacer(GlanceModifier.height(6.dp))
                 Text("Tap to open your savings tracker", style = TextStyle(color = ColorProvider(Color(0xFFC6D7CC)), fontSize = 10.sp))
             }

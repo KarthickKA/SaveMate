@@ -1,5 +1,6 @@
 package com.savemate2027
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,6 +21,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.core.view.WindowCompat
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -48,10 +52,11 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun SaveMateApp(store: SavingsStore) {
-    var dark by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("savemate_prefs", Context.MODE_PRIVATE) }
+    var dark by remember { mutableStateOf(prefs.getBoolean("dark", false)) }
     var tab by remember { mutableIntStateOf(0) }
     var refresh by remember { mutableIntStateOf(0) }
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     fun refreshAll() { refresh++; scope.launch { WidgetState.sync(context) } }
     var showAdd by remember { mutableStateOf(false) }
@@ -67,22 +72,83 @@ fun SaveMateApp(store: SavingsStore) {
         (if (enabled["weekly"] == true) WEEKLY_GOAL else 0) +
         (if (enabled["monthly"] == true) MONTHLY_GOAL else 0) + BONUS_GOAL
     val colors = if (dark) darkColorScheme(
-        primary = Color(0xFF62D88B), background = Color(0xFF0B1510), surface = Color(0xFF14231B),
-        onBackground = Color(0xFFF1F7F2), onSurface = Color(0xFFF1F7F2), secondary = Color(0xFFB8F5CC)
+        primary = Color(0xFF6FE3A1),
+        onPrimary = Color(0xFF063826),
+        primaryContainer = Color(0xFF1F5C40),
+        onPrimaryContainer = Color(0xFFB8F5CC),
+        secondary = Color(0xFF9FD8B6),
+        onSecondary = Color(0xFF0B2B1C),
+        secondaryContainer = Color(0xFF244434),
+        onSecondaryContainer = Color(0xFFCDEEDB),
+        tertiary = Color(0xFF8FD0B0),
+        onTertiary = Color(0xFF07301F),
+        tertiaryContainer = Color(0xFF1E4A37),
+        onTertiaryContainer = Color(0xFFC6EEDB),
+        error = Color(0xFFFFB4AB),
+        onError = Color(0xFF690005),
+        errorContainer = Color(0xFF93000A),
+        onErrorContainer = Color(0xFFFFDAD6),
+        background = Color(0xFF0B1510),
+        onBackground = Color(0xFFE3F0E7),
+        surface = Color(0xFF14231B),
+        onSurface = Color(0xFFE3F0E7),
+        surfaceVariant = Color(0xFF33493D),
+        onSurfaceVariant = Color(0xFFB7CBBE),
+        outline = Color(0xFF8A9B90),
+        outlineVariant = Color(0xFF3F5247),
+        surfaceContainerLowest = Color(0xFF08110D),
+        surfaceContainerLow = Color(0xFF101D16),
+        surfaceContainer = Color(0xFF14231B),
+        surfaceContainerHigh = Color(0xFF1B2C22),
+        surfaceContainerHighest = Color(0xFF22372B)
     ) else lightColorScheme(
-        primary = Color(0xFF286B4B), background = Color(0xFFF4F7F3), surface = Color.White,
-        onBackground = Color(0xFF17251D), onSurface = Color(0xFF17251D), secondary = Color(0xFF557464)
+        primary = Color(0xFF286B4B),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFC7EEDB),
+        onPrimaryContainer = Color(0xFF0B3D29),
+        secondary = Color(0xFF4E7160),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFD6EBDD),
+        onSecondaryContainer = Color(0xFF12382A),
+        tertiary = Color(0xFF3D6B56),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFD3EFE0),
+        onTertiaryContainer = Color(0xFF0B3827),
+        error = Color(0xFFB3261E),
+        onError = Color(0xFFFFFFFF),
+        errorContainer = Color(0xFFF9DEDC),
+        onErrorContainer = Color(0xFF410E0B),
+        background = Color(0xFFF4F8F4),
+        onBackground = Color(0xFF16241C),
+        surface = Color(0xFFFFFFFF),
+        onSurface = Color(0xFF16241C),
+        surfaceVariant = Color(0xFFE1EAE3),
+        onSurfaceVariant = Color(0xFF414943),
+        outline = Color(0xFF717972),
+        outlineVariant = Color(0xFFC1C9C2),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFF6FAF6),
+        surfaceContainer = Color(0xFFEEF4EF),
+        surfaceContainerHigh = Color(0xFFE8EFE9),
+        surfaceContainerHighest = Color(0xFFE2E9E3)
     )
+    SideEffect {
+        (context as? android.app.Activity)?.window?.let { window ->
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
+        }
+    }
     MaterialTheme(colorScheme = colors) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("SAVEMATE 2027", fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, letterSpacing = 1.2.sp)
                         Text("Plan • Save • Achieve", fontSize = 12.sp, color = MaterialTheme.colorScheme.secondary)
                     }
-                    IconButton(onClick = { dark = !dark }) { Icon(if (dark) Icons.Default.LightMode else Icons.Default.DarkMode, "Toggle theme") }
+                    IconButton(onClick = { dark = !dark; prefs.edit().putBoolean("dark", dark).apply() }) { Icon(if (dark) Icons.Default.LightMode else Icons.Default.DarkMode, "Toggle theme") }
                 }
             },
             bottomBar = {
@@ -108,7 +174,7 @@ fun SaveMateApp(store: SavingsStore) {
             if (showAdd) AlertDialog(
                 onDismissRequest = { showAdd = false }, title = { Text("Add bonus savings") },
                 text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(value = amountText, onValueChange = { amountText = it.filter(Char::isDigit).take(7) }, label = { Text("Amount (₹)") }, singleLine = true)
+                    OutlinedTextField(value = amountText, onValueChange = { amountText = it.filter(Char::isDigit).take(7) }, label = { Text("Amount") }, prefix = { Text("₹") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
                     OutlinedTextField(value = labelText, onValueChange = { labelText = it }, label = { Text("Note") }, singleLine = true)
                 } },
                 confirmButton = { TextButton(onClick = {
@@ -134,7 +200,7 @@ private fun HomeScreen(total: Int, daily: Int, weekly: Int, monthly: Int, bonus:
                     LinearProgressIndicator(progress = { if (activeGoal == 0) 0f else (total.toFloat() / activeGoal).coerceIn(0f,1f) }, modifier = Modifier.fillMaxWidth().height(9.dp), color = Color(0xFF62D88B), trackColor = Color(0xFF47745B))
                     Spacer(Modifier.height(6.dp))
                     Text("Target ₹${"%,d".format(activeGoal)} • ${(if (activeGoal == 0) 0 else total * 100 / activeGoal).coerceIn(0,100)}% completed", color = Color.White, fontSize = 12.sp)
-                    Text("Remaining: ₹${(activeGoal-total).coerceAtLeast(0)}", color = Color(0xFFD1E8D8), fontSize = 12.sp)
+                    Text("Remaining: ₹${"%,d".format((activeGoal-total).coerceAtLeast(0))}", color = Color(0xFFD1E8D8), fontSize = 12.sp)
                 }
             }
         }
@@ -323,12 +389,12 @@ private fun CalendarScreen(store: SavingsStore, refresh: Int, onChanged: () -> U
                                     val hasDone = dayMarks.any { it.saved }
                                     val hasMissed = dayMarks.any { it.status == "Missed" }
                                     val isSelected = date == selectedDate
-                                    val cellColor = when { isSelected -> MaterialTheme.colorScheme.primary; hasDone -> Color(0xFFDDF2E4); hasMissed -> Color(0xFFFFE6E3); else -> MaterialTheme.colorScheme.background }
-                                    val textColor = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                                    val cellColor = when { isSelected -> MaterialTheme.colorScheme.primary; hasDone -> MaterialTheme.colorScheme.primaryContainer; hasMissed -> MaterialTheme.colorScheme.errorContainer; else -> MaterialTheme.colorScheme.surfaceContainerHigh }
+                                    val textColor = when { isSelected -> MaterialTheme.colorScheme.onPrimary; hasDone -> MaterialTheme.colorScheme.onPrimaryContainer; hasMissed -> MaterialTheme.colorScheme.onErrorContainer; else -> MaterialTheme.colorScheme.onSurface }
                                     Surface(modifier = Modifier.weight(1f).height(43.dp).clickable { selectedDate = date }, color = cellColor, shape = RoundedCornerShape(8.dp), border = if (date == today) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                             Text(dayNumber.toString(), fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal, color = textColor)
-                                            if (dayMarks.isNotEmpty()) Text(if (hasDone) "●" else if (hasMissed) "!" else "·", fontSize = 9.sp, color = if (isSelected) Color.White else if (hasDone) Color(0xFF20834D) else if (hasMissed) Color(0xFFCC5147) else MaterialTheme.colorScheme.secondary)
+                                            if (dayMarks.isNotEmpty()) Text(if (hasDone) "●" else if (hasMissed) "!" else "·", fontSize = 9.sp, color = textColor)
                                         }
                                     }
                                 } else Spacer(Modifier.weight(1f).height(43.dp))
@@ -342,7 +408,7 @@ private fun CalendarScreen(store: SavingsStore, refresh: Int, onChanged: () -> U
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                 CalendarFilter.values().forEach { item -> FilterChip(selected = filter == item, onClick = { filter = item }, label = { Text(item.label, fontSize = 11.sp) }) }
             }
         }
@@ -411,7 +477,7 @@ private fun HistoryScreen(store: SavingsStore, refresh: Int, onChanged: () -> Un
                             Text(entry.label, fontWeight = FontWeight.SemiBold)
                             Text("${entry.date} • ${entry.kind.uppercase()}", color = MaterialTheme.colorScheme.secondary, fontSize = 11.sp)
                         }
-                        Text("+₹${entry.amount}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("+₹${"%,d".format(entry.amount)}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         IconButton(onClick = { store.delete(entry.id); onChanged() }) { Icon(Icons.Default.Delete, "Delete entry", tint = MaterialTheme.colorScheme.error) }
                     }
                 }
