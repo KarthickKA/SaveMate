@@ -1,0 +1,22 @@
+# Gradle / Android build output and caches
+.gradle/
+build/
+
+# Local SDK configuration (machine-specific)
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+
+# Native build / captures
+.cxx/
+.externalNativeBuild/
+captures/
+
+# Kotlin
+.kotlin/
+
+# OS files
+.DS_Store
+Thumbs.db
