@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -43,7 +42,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onResume() {
         super.onResume()
-        if (::store.isInitialized) kotlinx.coroutines.MainScope().launch { SavingsWidget().updateAll(this@MainActivity) }
+        if (::store.isInitialized) kotlinx.coroutines.MainScope().launch { WidgetState.sync(this@MainActivity) }
     }
 }
 
@@ -54,7 +53,7 @@ fun SaveMateApp(store: SavingsStore) {
     var refresh by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    fun refreshAll() { refresh++; scope.launch { SavingsWidget().updateAll(context) } }
+    fun refreshAll() { refresh++; scope.launch { WidgetState.sync(context) } }
     var showAdd by remember { mutableStateOf(false) }
     var amountText by remember { mutableStateOf("") }
     var labelText by remember { mutableStateOf("Extra savings") }

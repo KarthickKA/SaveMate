@@ -2,35 +2,84 @@ package com.savemate2027
 
 import android.content.Context
 import android.content.Intent
-import androidx.glance.GlanceId
-import androidx.glance.GlanceModifier
-import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
-import androidx.glance.background
-import androidx.glance.layout.*
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.background
+import androidx.glance.currentState
+import androidx.glance.layout.*
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-class SavingsWidget : GlanceAppWidget() {
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val store = SavingsStore(context)
+data class WidgetData(val total: Int, val goal: Int, val percent: Int)
+
+/**
+ * Single place that computes the numbers shown on the home-screen widget and
+ * pushes them into Glance state so an already-placed widget recomposes immediately
+ * after a toggle / deposit / delete.
+ */
+object WidgetState {
+    val TOTAL = intPreferencesKey("total")
+    val GOAL = intPreferencesKey("goal")
+    val PERCENT = intPreferencesKey("percent")
+
+    fun load(store: SavingsStore): WidgetData {
         val total = store.total()
         // Target follows the challenge enable switches, matching the Home dashboard.
         val goal = (if (store.isEnabled("daily")) DAILY_GOAL else 0) +
             (if (store.isEnabled("weekly")) WEEKLY_GOAL else 0) +
             (if (store.isEnabled("monthly")) MONTHLY_GOAL else 0) + BONUS_GOAL
         val percent = if (goal == 0) 0 else (total * 100 / goal).coerceIn(0, 100)
+        return WidgetData(total, goal, percent)
+    }
+
+    /** Recompute from SQLite, persist into every widget instance's state, and refresh it. */
+    suspend fun sync(context: Context) = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext
+        val data = load(SavingsStore(appContext))
+        val manager = GlanceAppWidgetManager(appContext)
+        val ids = manager.getGlanceIds(SavingsWidget::class.java)
+        ids.forEach { id ->
+            updateAppWidgetState(appContext, id) {
+                this[TOTAL] = data.total
+                this[GOAL] = data.goal
+                this[PERCENT] = data.percent
+            }
+            SavingsWidget().update(appContext, id)
+        }
+    }
+}
+
+class SavingsWidget : GlanceAppWidget() {
+
+    override val stateDefinition = PreferencesGlanceStateDefinition
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        // Used only for the very first render before Glance state has been populated.
+        val initial = WidgetState.load(SavingsStore(context))
         provideContent {
+            val prefs = currentState<Preferences>()
+            val total = prefs[WidgetState.TOTAL] ?: initial.total
+            val goal = prefs[WidgetState.GOAL] ?: initial.goal
+            val percent = prefs[WidgetState.PERCENT] ?: initial.percent
+
             Column(
                 modifier = GlanceModifier.fillMaxSize().background(ColorProvider(Color(0xFF10231B)))
                     .cornerRadius(20.dp).padding(14.dp)
