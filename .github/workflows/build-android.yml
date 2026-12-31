@@ -1,8 +1,9 @@
-
 name: Build SAVEMATE 2027 APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main ]
 
 permissions:
   contents: read
@@ -10,12 +11,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Set up Java
+      - name: Set up Java 17
         uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -24,21 +24,17 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools'
+          packages: platform-tools
 
       - name: Install Android SDK packages
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
-      - name: Extract project
-        run: unzip SAVEMATE2027-Cloud-Build.zip
-
-      - name: Build APK
+      - name: Build debug APK
         run: gradle -p SAVEMATE2027 --no-daemon :app:assembleDebug
 
       - name: Upload APK
@@ -46,3 +42,4 @@ jobs:
         with:
           name: SAVEMATE-2027-APK
           path: SAVEMATE2027/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
