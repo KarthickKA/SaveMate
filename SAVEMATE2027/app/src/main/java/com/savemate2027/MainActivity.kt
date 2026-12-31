@@ -181,6 +181,9 @@ private fun ChallengesScreen(store: SavingsStore, refresh: Int, onChanged: () ->
     var pendingDisable by remember { mutableStateOf<ChallengeInfo?>(null) }
     var pendingDelete by remember { mutableStateOf<ChallengeInfo?>(null) }
     val states = remember(refresh) { challengeInfo.associate { it.kind to store.isEnabled(it.kind) } }
+    val dailyDone = remember(refresh) { store.hasKey("daily", dayOfYear.toString()) }
+    val weeklyDone = remember(refresh) { store.hasKey("weekly", week.toString()) }
+    val monthlyDone = remember(refresh) { store.hasKey("monthly", month.toString()) }
     LazyColumn(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 90.dp)) {
         item { Text("CHALLENGE SETTINGS", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold) }
         item { Text("Turn each savings plan on or off independently. Disabling a challenge keeps all previous deposits.", color = MaterialTheme.colorScheme.secondary, fontSize = 13.sp) }
@@ -206,14 +209,12 @@ private fun ChallengesScreen(store: SavingsStore, refresh: Int, onChanged: () ->
         }
         item { Text("TODAY'S SAVINGS", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
         if (states["daily"] == true) {
-            val dailyDone = remember(refresh) { store.hasKey("daily", dayOfYear.toString()) }
             item { CheckChallenge("Today's daily saving", "Day $dayOfYear of 365 • Save ₹$dayOfYear", dailyDone) {
                 if (it) store.add(dayOfYear, "daily", "Daily challenge — day $dayOfYear", dayOfYear.toString())
                 onChanged()
             } }
         }
         if (states["weekly"] == true) {
-            val weeklyDone = remember(refresh) { store.hasKey("weekly", week.toString()) }
             val weekAmount = week * 10
             item { CheckChallenge("This week's saving", "Week $week of 52 • Save ₹$weekAmount", weeklyDone) {
                 if (it) store.add(weekAmount, "weekly", "Weekly challenge — week $week", week.toString())
@@ -221,7 +222,6 @@ private fun ChallengesScreen(store: SavingsStore, refresh: Int, onChanged: () ->
             } }
         }
         if (states["monthly"] == true) {
-            val monthlyDone = remember(refresh) { store.hasKey("monthly", month.toString()) }
             item { CheckChallenge("This month's saving", "Month $month of 12 • Save ₹${month * 100}", monthlyDone) {
                 if (it) store.add(month * 100, "monthly", "Monthly challenge — month $month", month.toString())
                 onChanged()
@@ -241,6 +241,19 @@ private fun ChallengesScreen(store: SavingsStore, refresh: Int, onChanged: () ->
         confirmButton = { TextButton(onClick = { store.permanentlyDeleteChallenge(info.kind); pendingDelete = null; onChanged() }) { Text("Delete permanently", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Keep history") } }
     ) }
+}
+
+@Composable
+private fun CheckChallenge(title: String, subtitle: String, done: Boolean, onCheck: (Boolean) -> Unit) {
+    Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.Bold)
+                Text(subtitle, color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp)
+            }
+            Checkbox(checked = done, onCheckedChange = { onCheck(it) }, enabled = !done)
+        }
+    }
 }
 
 private enum class CalendarFilter(val label: String) { ALL("All"), DAILY("Daily"), WEEKLY("Weekly"), MONTHLY("Monthly") }
