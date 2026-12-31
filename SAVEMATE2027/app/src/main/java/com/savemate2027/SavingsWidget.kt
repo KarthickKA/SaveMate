@@ -57,10 +57,10 @@ object WidgetState {
         val manager = GlanceAppWidgetManager(appContext)
         val ids = manager.getGlanceIds(SavingsWidget::class.java)
         ids.forEach { id ->
-            updateAppWidgetState(appContext, id) {
-                this[TOTAL] = data.total
-                this[GOAL] = data.goal
-                this[PERCENT] = data.percent
+            updateAppWidgetState(appContext, id) { prefs ->
+                prefs[TOTAL] = data.total
+                prefs[GOAL] = data.goal
+                prefs[PERCENT] = data.percent
             }
             SavingsWidget().update(appContext, id)
         }
