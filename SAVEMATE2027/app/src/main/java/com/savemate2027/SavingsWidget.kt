@@ -23,9 +23,13 @@ import androidx.glance.text.FontWeight
 
 class SavingsWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val total = SavingsStore(context).total()
-        val goal = 100375
-        val percent = (total * 100 / goal).coerceIn(0, 100)
+        val store = SavingsStore(context)
+        val total = store.total()
+        // Target follows the challenge enable switches, matching the Home dashboard.
+        val goal = (if (store.isEnabled("daily")) DAILY_GOAL else 0) +
+            (if (store.isEnabled("weekly")) WEEKLY_GOAL else 0) +
+            (if (store.isEnabled("monthly")) MONTHLY_GOAL else 0) + BONUS_GOAL
+        val percent = if (goal == 0) 0 else (total * 100 / goal).coerceIn(0, 100)
         provideContent {
             Column(
                 modifier = GlanceModifier.fillMaxSize().background(ColorProvider(Color(0xFF10231B)))
@@ -36,7 +40,7 @@ class SavingsWidget : GlanceAppWidget() {
                 Text("SAVEMATE 2027", style = TextStyle(color = ColorProvider(Color(0xFFB8F5CC)), fontSize = 12.sp, fontWeight = FontWeight.Bold))
                 Spacer(GlanceModifier.height(5.dp))
                 Text("₹${"%,d".format(total)}", style = TextStyle(color = ColorProvider(Color.White), fontSize = 25.sp, fontWeight = FontWeight.Bold))
-                Text("of ₹1,00,375 • $percent% complete", style = TextStyle(color = ColorProvider(Color(0xFFC6D7CC)), fontSize = 11.sp))
+                Text("of ₹${"%,d".format(goal)} • $percent% complete", style = TextStyle(color = ColorProvider(Color(0xFFC6D7CC)), fontSize = 11.sp))
                 Spacer(GlanceModifier.height(8.dp))
                 Row(GlanceModifier.fillMaxWidth().height(7.dp).background(ColorProvider(Color(0xFF355447))).cornerRadius(8.dp)) {
                     Box(GlanceModifier.fillMaxHeight().width((120f * percent / 100f).dp).background(ColorProvider(Color(0xFF62D88B))).cornerRadius(8.dp)) {}

@@ -29,10 +29,10 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 private const val CHALLENGE_YEAR = 2027
-private const val DAILY_GOAL = 66795
-private const val WEEKLY_GOAL = 13780
-private const val MONTHLY_GOAL = 7800
-private const val BONUS_GOAL = 12000
+internal const val DAILY_GOAL = 66795
+internal const val WEEKLY_GOAL = 13780
+internal const val MONTHLY_GOAL = 7800
+internal const val BONUS_GOAL = 12000
 
 class MainActivity : ComponentActivity() {
     private lateinit var store: SavingsStore
