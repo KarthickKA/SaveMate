@@ -3,6 +3,7 @@ package com.savemate2027
 import android.content.Context
 import android.Manifest
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -30,7 +31,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.view.WindowCompat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -496,6 +499,37 @@ private fun LegendDot(color: Color, label: String) {
 
 @Composable
 private fun HistoryScreen(store: SavingsStore, refresh: Int, onChanged: () -> Unit, modifier: Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var backupMessage by remember { mutableStateOf<String?>(null) }
+    var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
+    var showRestoreConfirm by remember { mutableStateOf(false) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            val selectedUri: Uri = uri
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    try {
+                        val json = store.exportJson()
+                        val out = context.contentResolver.openOutputStream(selectedUri)
+                        if (out == null) false else {
+                            out.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                            true
+                        }
+                    } catch (e: Exception) {
+                        false
+                    }
+                }
+                backupMessage = if (ok) "Backup saved" else "Backup failed"
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            pendingImportUri = uri
+            showRestoreConfirm = true
+        }
+    }
     val entries = remember(refresh) { store.entries() }
     val today = LocalDate.now()
     val currentMonth = YearMonth.from(today)
@@ -527,8 +561,21 @@ private fun HistoryScreen(store: SavingsStore, refresh: Int, onChanged: () -> Un
     }
     Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Text("SAVINGS HISTORY", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(vertical = 12.dp))
-        if (entries.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No savings recorded yet.\nStart with your first challenge!", color = MaterialTheme.colorScheme.secondary) }
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 90.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+            OutlinedButton(
+                onClick = { backupMessage = null; exportLauncher.launch("savemate-backup.json") },
+                modifier = Modifier.weight(1f)
+            ) { Text("Backup") }
+            OutlinedButton(
+                onClick = { backupMessage = null; importLauncher.launch(arrayOf("application/json", "text/plain")) },
+                modifier = Modifier.weight(1f)
+            ) { Text("Restore") }
+        }
+        backupMessage?.let { message ->
+            Text(message, color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+        }
+        if (entries.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text("No savings recorded yet.\nStart with your first challenge!", color = MaterialTheme.colorScheme.secondary) }
+        else LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 90.dp)) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -569,4 +616,34 @@ private fun HistoryScreen(store: SavingsStore, refresh: Int, onChanged: () -> Un
             }
         }
     }
+    if (showRestoreConfirm && pendingImportUri != null) AlertDialog(
+        onDismissRequest = { showRestoreConfirm = false; pendingImportUri = null },
+        title = { Text("Restore backup?") },
+        text = { Text("Replace all current savings with this backup? This cannot be undone.") },
+        confirmButton = {
+            TextButton(onClick = {
+                val uri = pendingImportUri
+                showRestoreConfirm = false
+                pendingImportUri = null
+                if (uri != null) {
+                    val selectedUri: Uri = uri
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) {
+                            try {
+                                val text = context.contentResolver.openInputStream(selectedUri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                                if (text == null) false else store.importJson(text)
+                            } catch (e: Exception) {
+                                false
+                            }
+                        }
+                        backupMessage = if (ok) "Backup restored" else "Restore failed: invalid backup file"
+                        if (ok) onChanged()
+                    }
+                }
+            }) { Text("Restore") }
+        },
+        dismissButton = {
+            TextButton(onClick = { showRestoreConfirm = false; pendingImportUri = null }) { Text("Cancel") }
+        }
+    )
 }
