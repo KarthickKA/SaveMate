@@ -72,6 +72,10 @@ No account. No internet permission. Your data stays on your phone.
 
 > **Updating an existing install?** CI debug APKs are signed with a fresh debug key on every run. If the installer reports a signature conflict (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), **uninstall the old SAVEMATE app first**, then install the new APK. All savings data is stored only on the device, so uninstalling removes it.
 
+### Signed releases
+
+Maintainers publish signed APKs by pushing a version tag such as `v1.0.0`. The [Release workflow](.github/workflows/release.yml) runs the unit tests, builds `:app:assembleRelease` with the maintainer's keystore (stored in GitHub Secrets — never in the repo), and publishes the APK on the GitHub Release. A signed release can be updated in place without uninstalling, keeping your savings.
+
 ### Build it yourself
 
 See [🛠️ Build from source](#-build-from-source).
@@ -145,4 +149,4 @@ The included GitHub Actions workflow builds the same APK in CI with JDK 17, Andr
 
 ## 🔒 Privacy
 
-SAVEMATE 2027 keeps every savings record in a local SQLite database on your device. It has no internet permission, no accounts, no analytics and no data leaves the phone.
+SAVEMATE 2027 keeps every savings record in a local SQLite database on your device. It has no internet permission, no accounts, no analytics and no data leaves the phone. See [PRIVACY.md](PRIVACY.md) for the full policy.
