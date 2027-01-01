@@ -9,8 +9,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -94,12 +94,23 @@ class SavingsWidget : GlanceAppWidget() {
                 Text("₹${inrRupees(total)}", style = TextStyle(color = ColorProvider(Color.White), fontSize = 25.sp, fontWeight = FontWeight.Bold))
                 Text("of ₹${inrRupees(goal)} • $percent% complete", style = TextStyle(color = ColorProvider(Color(0xFFC6D7CC)), fontSize = 11.sp))
                 Spacer(GlanceModifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = percent / 100f,
-                    modifier = GlanceModifier.fillMaxWidth().height(7.dp),
-                    color = ColorProvider(Color(0xFF62D88B)),
-                    backgroundColor = ColorProvider(Color(0xFF355447))
-                )
+                // Custom proportional bar (plain Boxes) instead of the platform
+                // ProgressBar, which some launchers render incorrectly.
+                // Fill width is derived from the actual widget width (minus the
+                // column's 14dp padding on each side), with a nominal fallback.
+                val trackWidth = LocalSize.current.width - 28.dp
+                val effectiveTrackWidth = if (trackWidth > 0.dp) trackWidth else 272.dp
+                Row(
+                    modifier = GlanceModifier.fillMaxWidth().height(7.dp)
+                        .background(ColorProvider(Color(0xFF355447))).cornerRadius(8.dp)
+                ) {
+                    if (percent > 0) {
+                        Box(
+                            modifier = GlanceModifier.width(effectiveTrackWidth * (percent / 100f)).fillMaxHeight()
+                                .background(ColorProvider(Color(0xFF62D88B))).cornerRadius(8.dp)
+                        ) {}
+                    }
+                }
                 Spacer(GlanceModifier.height(6.dp))
                 Text("Tap to open your savings tracker", style = TextStyle(color = ColorProvider(Color(0xFFC6D7CC)), fontSize = 10.sp))
             }
