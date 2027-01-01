@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auto Backup rules for Android 11 and below (fullBackupContent).
+     Backs up the savings database and the theme preference. -->
+<full-backup-content>
+    <include domain="database" path="savemate.db" />
+    <include domain="sharedpref" path="savemate_prefs.xml" />
+</full-backup-content>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Data extraction rules for Android 12+ (cloud backup).
+     Keeps the savings database and theme preference in cloud backups.
+     Device-to-device transfer keeps the default (all app data). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="savemate.db" />
+        <include domain="sharedpref" path="savemate_prefs.xml" />
+    </cloud-backup>
+</data-extraction-rules>
