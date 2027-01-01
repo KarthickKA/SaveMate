@@ -497,10 +497,64 @@ private fun LegendDot(color: Color, label: String) {
 @Composable
 private fun HistoryScreen(store: SavingsStore, refresh: Int, onChanged: () -> Unit, modifier: Modifier) {
     val entries = remember(refresh) { store.entries() }
+    val today = LocalDate.now()
+    val currentMonth = YearMonth.from(today)
+    val thisMonthTotal = entries.filter { entry ->
+        runCatching { YearMonth.from(LocalDate.parse(entry.date)) == currentMonth }.getOrDefault(false)
+    }.sumOf { it.amount }
+    val bestEntry = entries.maxByOrNull { it.amount }
+    val bestDateText = bestEntry?.let { entry ->
+        runCatching {
+            val date = LocalDate.parse(entry.date)
+            "${date.dayOfMonth} ${date.month.name.lowercase().replaceFirstChar { it.titlecase(Locale.getDefault()) }} ${date.year}"
+        }.getOrDefault(entry.date)
+    }
+    val dailyDates = entries.filter { it.kind == "daily" }.mapNotNull { entry ->
+        runCatching { LocalDate.parse(entry.date) }.getOrNull()
+    }.toSet()
+    val streakStart = when {
+        today in dailyDates -> today
+        today.minusDays(1) in dailyDates -> today.minusDays(1)
+        else -> null
+    }
+    var dailyStreak = 0
+    streakStart?.let { start ->
+        var streakDate = start
+        while (streakDate in dailyDates) {
+            dailyStreak++
+            streakDate = streakDate.minusDays(1)
+        }
+    }
     Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Text("SAVINGS HISTORY", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(vertical = 12.dp))
         if (entries.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No savings recorded yet.\nStart with your first challenge!", color = MaterialTheme.colorScheme.secondary) }
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 90.dp)) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("SUMMARY", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("This month", fontSize = 13.sp, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.weight(1f))
+                            Text("₹${inrRupees(thisMonthTotal)}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Deposits", fontSize = 13.sp, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.weight(1f))
+                            Text(entries.size.toString(), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Best day", fontSize = 13.sp, color = MaterialTheme.colorScheme.secondary)
+                                if (bestDateText != null) Text(bestDateText, fontSize = 11.sp, color = MaterialTheme.colorScheme.secondary)
+                            }
+                            Text(bestEntry?.let { "₹${inrRupees(it.amount)}" } ?: "—", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Daily streak", fontSize = 13.sp, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.weight(1f))
+                            Text("$dailyStreak ${if (dailyStreak == 1) "day" else "days"}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
             items(entries, key = { it.id }) { entry ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
