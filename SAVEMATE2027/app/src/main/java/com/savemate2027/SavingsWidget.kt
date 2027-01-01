@@ -91,8 +91,8 @@ class SavingsWidget : GlanceAppWidget() {
             ) {
                 Text("SAVEMATE 2027", style = TextStyle(color = ColorProvider(Color(0xFFB8F5CC)), fontSize = 12.sp, fontWeight = FontWeight.Bold))
                 Spacer(GlanceModifier.height(5.dp))
-                Text("₹${"%,d".format(total)}", style = TextStyle(color = ColorProvider(Color.White), fontSize = 25.sp, fontWeight = FontWeight.Bold))
-                Text("of ₹${"%,d".format(goal)} • $percent% complete", style = TextStyle(color = ColorProvider(Color(0xFFC6D7CC)), fontSize = 11.sp))
+                Text("₹${inrRupees(total)}", style = TextStyle(color = ColorProvider(Color.White), fontSize = 25.sp, fontWeight = FontWeight.Bold))
+                Text("of ₹${inrRupees(goal)} • $percent% complete", style = TextStyle(color = ColorProvider(Color(0xFFC6D7CC)), fontSize = 11.sp))
                 Spacer(GlanceModifier.height(8.dp))
                 LinearProgressIndicator(
                     progress = percent / 100f,

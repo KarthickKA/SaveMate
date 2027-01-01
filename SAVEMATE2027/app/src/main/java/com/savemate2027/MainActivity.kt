@@ -209,13 +209,13 @@ private fun HomeScreen(total: Int, daily: Int, weekly: Int, monthly: Int, bonus:
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF245C42)), shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
                     Text("TOTAL SAVED", color = Color(0xFFB8F5CC), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text("₹${"%,d".format(total)}", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("₹${inrRupees(total)}", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
                     Text("Across your goals and savings challenges", color = Color(0xFFD1E8D8), fontSize = 13.sp)
                     Spacer(Modifier.height(14.dp))
                     LinearProgressIndicator(progress = { if (activeGoal == 0) 0f else (total.toFloat() / activeGoal).coerceIn(0f,1f) }, modifier = Modifier.fillMaxWidth().height(9.dp), color = Color(0xFF62D88B), trackColor = Color(0xFF47745B))
                     Spacer(Modifier.height(6.dp))
-                    Text("Target ₹${"%,d".format(activeGoal)} • ${(if (activeGoal == 0) 0 else total * 100 / activeGoal).coerceIn(0,100)}% completed", color = Color.White, fontSize = 12.sp)
-                    Text("Remaining: ₹${"%,d".format((activeGoal-total).coerceAtLeast(0))}", color = Color(0xFFD1E8D8), fontSize = 12.sp)
+                    Text("Target ₹${inrRupees(activeGoal)} • ${(if (activeGoal == 0) 0 else total * 100 / activeGoal).coerceIn(0,100)}% completed", color = Color.White, fontSize = 12.sp)
+                    Text("Remaining: ₹${inrRupees((activeGoal-total).coerceAtLeast(0))}", color = Color(0xFFD1E8D8), fontSize = 12.sp)
                 }
             }
         }
@@ -236,7 +236,7 @@ private fun ChallengeCard(title: String, subtitle: String, saved: Int, goal: Int
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(9.dp))
                 Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("₹${"%,d".format(saved)}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text("₹${inrRupees(saved)}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             }
             Text(subtitle, color = MaterialTheme.colorScheme.secondary, fontSize = 11.sp)
             LinearProgressIndicator(progress = { (saved.toFloat()/goal).coerceIn(0f,1f) }, modifier = Modifier.fillMaxWidth().height(6.dp))
@@ -281,7 +281,7 @@ private fun ChallengesScreen(store: SavingsStore, refresh: Int, onChanged: () ->
                         })
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Target ₹${"%,d".format(info.goal)} • Saved ₹${"%,d".format(store.totalFor(info.kind))}", fontSize = 12.sp, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.weight(1f))
+                        Text("Target ₹${inrRupees(info.goal)} • Saved ₹${inrRupees(store.totalFor(info.kind))}", fontSize = 12.sp, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.weight(1f))
                         TextButton(onClick = { pendingDelete = info }) { Text("Delete history", color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
                     }
                 }
@@ -456,7 +456,7 @@ private fun CalendarScreen(store: SavingsStore, refresh: Int, onChanged: () -> U
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     Text("${shownMonth.month.name.lowercase().replaceFirstChar { it.titlecase(Locale.getDefault()) }} summary", fontWeight = FontWeight.Bold)
-                    Text("Deposits recorded in this month: ₹${"%,d".format(monthTotal)}", color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp)
+                    Text("Deposits recorded in this month: ₹${inrRupees(monthTotal)}", color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp)
                     Text("This includes deposits saved from all challenge types and bonus savings.", color = MaterialTheme.colorScheme.secondary, fontSize = 11.sp)
                 }
             }
@@ -492,7 +492,7 @@ private fun HistoryScreen(store: SavingsStore, refresh: Int, onChanged: () -> Un
                             Text(entry.label, fontWeight = FontWeight.SemiBold)
                             Text("${entry.date} • ${entry.kind.uppercase()}", color = MaterialTheme.colorScheme.secondary, fontSize = 11.sp)
                         }
-                        Text("+₹${"%,d".format(entry.amount)}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("+₹${inrRupees(entry.amount)}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         IconButton(onClick = { store.delete(entry.id); onChanged() }) { Icon(Icons.Default.Delete, "Delete entry", tint = MaterialTheme.colorScheme.error) }
                     }
                 }
