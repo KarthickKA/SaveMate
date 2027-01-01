@@ -344,6 +344,10 @@ private fun CalendarScreen(store: SavingsStore, refresh: Int, onChanged: () -> U
     var shownMonth by remember { mutableStateOf(YearMonth.of(CHALLENGE_YEAR, 1)) }
     var selectedDate by remember { mutableStateOf(LocalDate.of(CHALLENGE_YEAR, 1, 1)) }
     var filter by remember { mutableStateOf(CalendarFilter.ALL) }
+    val minMonth = YearMonth.of(CHALLENGE_YEAR, 1)
+    val maxMonth = YearMonth.of(CHALLENGE_YEAR, 12)
+    val canGoToPreviousMonth = shownMonth.isAfter(minMonth)
+    val canGoToNextMonth = shownMonth.isBefore(maxMonth)
     val entries = remember(refresh) { store.entries() }
     val today = LocalDate.now()
     val enabled = remember(refresh) { mapOf("daily" to store.isEnabled("daily"), "weekly" to store.isEnabled("weekly"), "monthly" to store.isEnabled("monthly")) }
@@ -380,8 +384,20 @@ private fun CalendarScreen(store: SavingsStore, refresh: Int, onChanged: () -> U
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("SAVINGS CALENDAR", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                IconButton(onClick = { shownMonth = shownMonth.minusMonths(1); selectedDate = shownMonth.atDay(1) }) { Icon(Icons.Default.ChevronLeft, "Previous month") }
-                IconButton(onClick = { shownMonth = shownMonth.plusMonths(1); selectedDate = shownMonth.atDay(1) }) { Icon(Icons.Default.ChevronRight, "Next month") }
+                IconButton(
+                    onClick = {
+                        val target = shownMonth.minusMonths(1)
+                        if (!target.isBefore(minMonth)) { shownMonth = target; selectedDate = target.atDay(1) }
+                    },
+                    enabled = canGoToPreviousMonth
+                ) { Icon(Icons.Default.ChevronLeft, "Previous month") }
+                IconButton(
+                    onClick = {
+                        val target = shownMonth.plusMonths(1)
+                        if (!target.isAfter(maxMonth)) { shownMonth = target; selectedDate = target.atDay(1) }
+                    },
+                    enabled = canGoToNextMonth
+                ) { Icon(Icons.Default.ChevronRight, "Next month") }
             }
         }
         item {
