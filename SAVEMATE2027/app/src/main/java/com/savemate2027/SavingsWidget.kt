@@ -65,6 +65,8 @@ object WidgetState {
             }
             SavingsWidget().update(appContext, id)
         }
+        // Re-evaluate the daily reminder too, so it updates / clears right after a change.
+        ReminderManager.checkAndNotify(appContext)
     }
 }
 

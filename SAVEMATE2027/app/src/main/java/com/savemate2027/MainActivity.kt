@@ -1,8 +1,14 @@
 package com.savemate2027
 
 import android.content.Context
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -31,7 +37,7 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-private const val CHALLENGE_YEAR = 2027
+internal const val CHALLENGE_YEAR = 2027
 internal const val DAILY_GOAL = 66795
 internal const val WEEKLY_GOAL = 13780
 internal const val MONTHLY_GOAL = 7800
@@ -42,6 +48,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = SavingsStore(this)
+        ReminderScheduler.scheduleDaily(applicationContext)
         setContent { SaveMateApp(store) }
     }
     override fun onResume() {
@@ -58,6 +65,14 @@ fun SaveMateApp(store: SavingsStore) {
     var tab by remember { mutableIntStateOf(0) }
     var refresh by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     fun refreshAll() { refresh++; scope.launch { WidgetState.sync(context) } }
     var showAdd by remember { mutableStateOf(false) }
     var amountText by remember { mutableStateOf("") }
