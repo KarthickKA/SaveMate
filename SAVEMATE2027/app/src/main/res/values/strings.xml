@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SAVEMATE 2027</string>
+    <string name="shortcut_add_savings">Add savings</string>
+    <string name="shortcut_open_calendar">Open calendar</string>
+</resources>

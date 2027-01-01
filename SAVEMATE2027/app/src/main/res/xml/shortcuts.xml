@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_savings"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_add_savings"
+        android:shortcutLongLabel="@string/shortcut_add_savings">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.savemate2027"
+            android:targetClass="com.savemate2027.MainActivity">
+            <extra
+                android:name="open_add"
+                android:value="true" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_calendar"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_open_calendar"
+        android:shortcutLongLabel="@string/shortcut_open_calendar">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.savemate2027"
+            android:targetClass="com.savemate2027.MainActivity">
+            <extra
+                android:name="open_tab"
+                android:value="1" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+</shortcuts>

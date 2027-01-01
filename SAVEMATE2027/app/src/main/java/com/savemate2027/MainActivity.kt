@@ -31,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.view.WindowCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -49,6 +50,7 @@ internal const val BONUS_GOAL = 12000
 class MainActivity : ComponentActivity() {
     private lateinit var store: SavingsStore
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         store = SavingsStore(this)
         ReminderScheduler.scheduleDaily(applicationContext)
@@ -65,7 +67,8 @@ fun SaveMateApp(store: SavingsStore) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("savemate_prefs", Context.MODE_PRIVATE) }
     var dark by remember { mutableStateOf(prefs.getBoolean("dark", false)) }
-    var tab by remember { mutableIntStateOf(0) }
+    val activityIntent = remember { (context as? android.app.Activity)?.intent }
+    var tab by remember { mutableIntStateOf((activityIntent?.getIntExtra("open_tab", 0) ?: 0).coerceIn(0, 3)) }
     var refresh by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -77,7 +80,7 @@ fun SaveMateApp(store: SavingsStore) {
         }
     }
     fun refreshAll() { refresh++; scope.launch { WidgetState.sync(context) } }
-    var showAdd by remember { mutableStateOf(false) }
+    var showAdd by remember { mutableStateOf(activityIntent?.getBooleanExtra("open_add", false) ?: false) }
     var amountText by remember { mutableStateOf("") }
     var labelText by remember { mutableStateOf("Extra savings") }
     val total = remember(refresh) { store.total() }

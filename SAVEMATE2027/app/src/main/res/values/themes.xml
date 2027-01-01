@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SaveMate" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F4F8F4</item>
+        <item name="android:statusBarColor">#F4F8F4</item>
+        <item name="android:navigationBarColor">#F4F8F4</item>
+    </style>
+
+    <style name="Theme.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#123B28</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.SaveMate</item>
+    </style>
+</resources>
